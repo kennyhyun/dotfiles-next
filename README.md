@@ -92,7 +92,8 @@ the file from `.chezmoi.toml.tmpl`; the other keys default to `false`.
   with_clamav   = false
   with_trivy    = false
   with_suricata = false
-  with_security = false        # umbrella: clamav + trivy + suricata + osv-scanner
+  with_auditd   = false
+  with_security = false        # umbrella: clamav + trivy + suricata + auditd + osv-scanner
   with_cockpit  = false        # light web admin UI (+ file-sharing) on :9090
   with_samba    = false        # SMB/CIFS server (mixed Win/mac/Linux clients)
   with_nfs      = false        # NFS kernel server (Linux/Unix clients)
@@ -140,13 +141,15 @@ Extra notes on the opt-ins:
   user-local binary, no daemon): it scans lockfiles for known vulnerabilities
   and known malicious packages (OSV + the OpenSSF malicious-packages feed):
   `osv-scanner scan source -r .` Only already-reported packages are caught.
-  `with_security = true` turns on everything at once: the three tools below plus
+  `with_security = true` turns on everything at once: the four tools below plus
   `osv-scanner` even on `lite` / `production`. Each tool can also be enabled on
   its own (Linux only; needs sudo; idempotent):
   `with_clamav` (on-demand malware scanner: `clamscan -r --infected /mnt/disk1`),
   `with_trivy` (CVE / misconfig / secret scanner: `trivy fs .`), `with_suricata`
   (network IDS; installs + fetches rules but does NOT start monitoring: start it
-  with `sudo suricata -i <iface> -D`).
+  with `sudo suricata -i <iface> -D`), `with_auditd` (records who reads or changes
+  key files, no alerts: `sudo ausearch -k ssh_keys -i`; re-run
+  `scripts/install_auditd.sh` after adding Komodo or gitlab-runner).
 - Preview what a setting would install, without installing:
   `scripts/preview_packages.sh` (add `--all` to compare every role).
 

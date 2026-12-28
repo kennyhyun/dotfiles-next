@@ -59,7 +59,8 @@ resolve_flags() {
   WITH_CLAMAV="$(_pv_bool WITH_CLAMAV WITH_CLAMAV with_clamav)"
   WITH_TRIVY="$(_pv_bool WITH_TRIVY WITH_TRIVY with_trivy)"
   WITH_SURICATA="$(_pv_bool WITH_SURICATA WITH_SURICATA with_suricata)"
-  if [ -n "$WITH_SECURITY" ]; then WITH_CLAMAV=1; WITH_TRIVY=1; WITH_SURICATA=1; fi
+  WITH_AUDITD="$(_pv_bool WITH_AUDITD '' with_auditd)"
+  if [ -n "$WITH_SECURITY" ]; then WITH_CLAMAV=1; WITH_TRIVY=1; WITH_SURICATA=1; WITH_AUDITD=1; fi
   SKIP_DEVTOOLS=""
   [ -n "$PRODUCTION" ] && SKIP_DEVTOOLS=1
   LITE=""
@@ -133,8 +134,9 @@ compute() {
   [ -n "$WITH_CLAMAV" ]   && sec="$sec clamav"
   [ -n "$WITH_TRIVY" ]    && sec="$sec trivy"
   [ -n "$WITH_SURICATA" ] && sec="$sec suricata"
+  [ -n "$WITH_AUDITD" ]   && sec="$sec auditd"
   if [ -z "$sec" ]; then
-    SECURITY_OUT="(none — opt-in with with_security, or with_clamav / with_trivy / with_suricata)"
+    SECURITY_OUT="(none — opt-in with with_security, or with_clamav / with_trivy / with_suricata / with_auditd)"
   elif [ -n "$NO_SUDO_FLAG" ]; then
     SECURITY_OUT="(requested:$sec but NO_SUDO: skipped)"
   else

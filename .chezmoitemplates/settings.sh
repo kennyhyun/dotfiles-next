@@ -3,8 +3,8 @@
 # [data] values are rendered into this text when chezmoi runs the script.
 #
 # Names: DOTFILES_ROLE, DOTFILES_PRODUCTION, DOTFILES_NO_SUDO,
-#        DOTFILES_WITH_MICROK8S / _KIROCREW / _ZFS / _CLAMAV / _TRIVY / _SURICATA
-#        DOTFILES_WITH_SECURITY  (umbrella: clamav + trivy + suricata + osv-scanner)
+#        DOTFILES_WITH_MICROK8S / _KIROCREW / _ZFS / _CLAMAV / _TRIVY / _SURICATA / _AUDITD
+#        DOTFILES_WITH_SECURITY  (umbrella: clamav + trivy + suricata + auditd + osv-scanner)
 #        DOTFILES_WITH_COCKPIT / _SAMBA / _NFS
 #        DOTFILES_WITH_NAS       (umbrella: cockpit + samba + nfs)
 #        DOTFILES_WITH_ORBSTACK  (macOS container runtime)
@@ -59,10 +59,11 @@ WITH_ZFS="$(_dotfiles_bool "$(_dotfiles_get WITH_ZFS WITH_ZFS '{{ get . "with_zf
 WITH_CLAMAV="$(_dotfiles_bool "$(_dotfiles_get WITH_CLAMAV WITH_CLAMAV '{{ get . "with_clamav" }}')")"
 WITH_TRIVY="$(_dotfiles_bool "$(_dotfiles_get WITH_TRIVY WITH_TRIVY '{{ get . "with_trivy" }}')")"
 WITH_SURICATA="$(_dotfiles_bool "$(_dotfiles_get WITH_SURICATA WITH_SURICATA '{{ get . "with_suricata" }}')")"
+WITH_AUDITD="$(_dotfiles_bool "$(_dotfiles_get WITH_AUDITD '' '{{ get . "with_auditd" }}')")"
 WITH_SECURITY="$(_dotfiles_bool "$(_dotfiles_get WITH_SECURITY '' '{{ get . "with_security" }}')")"
 # with_security is the umbrella switch: it turns on every security tool.
 if [ -n "$WITH_SECURITY" ]; then
-  WITH_CLAMAV=1; WITH_TRIVY=1; WITH_SURICATA=1
+  WITH_CLAMAV=1; WITH_TRIVY=1; WITH_SURICATA=1; WITH_AUDITD=1
 fi
 WITH_COCKPIT="$(_dotfiles_bool "$(_dotfiles_get WITH_COCKPIT WITH_COCKPIT '{{ get . "with_cockpit" }}')")"
 WITH_SAMBA="$(_dotfiles_bool "$(_dotfiles_get WITH_SAMBA WITH_SAMBA '{{ get . "with_samba" }}')")"

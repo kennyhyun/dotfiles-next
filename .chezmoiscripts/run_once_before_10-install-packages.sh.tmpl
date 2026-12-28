@@ -5,8 +5,8 @@
 # Settings. Keep them in ~/.config/chezmoi/chezmoi.toml under [data]:
 #   role = "base" | "linuxdev" | "lite"
 #   production, no_sudo, with_microk8s, with_kirocrew, with_zfs, with_clamav,
-#   with_trivy, with_suricata, with_security   (true / false)
-# with_security is an umbrella: it turns on clamav, trivy and suricata, and
+#   with_trivy, with_suricata, with_auditd, with_security   (true / false)
+# with_security is an umbrella: it turns on clamav, trivy, suricata, auditd, and
 # installs osv-scanner even on roles without dev tooling. osv-scanner is
 # otherwise installed by default with dev tooling.
 # A DOTFILES_<NAME> environment variable (DOTFILES_ROLE, DOTFILES_NO_SUDO,
@@ -329,32 +329,36 @@ install_zfs() {
   fi
 }
 
-# Security tooling. All three are OPT-IN (heavy and/or box-specific) and never
+# Security tooling. All of these are OPT-IN (heavy and/or box-specific) and never
 # installed by default on any role. Each sub-script is idempotent.
 #   WITH_CLAMAV=1   : on-demand malware scanner (Win+Linux sigs). clamscan.
 #   WITH_TRIVY=1    : CVE / misconfig / secret scanner (NOT malware). trivy.
 #   WITH_SURICATA=1 : network IDS. Installs + fetches rules but does NOT start
 #                     monitoring (the interface to watch is host-specific).
+#   WITH_AUDITD=1   : records access to key files. Runs as a daemon, no alerts.
 install_security_tools() {
   [ "$OS" = "Linux" ] || return 0
-  local need_clamav="" need_trivy="" need_suricata=""
+  local need_clamav="" need_trivy="" need_suricata="" need_auditd=""
   [ -n "${WITH_CLAMAV:-}" ]   && ! command -v clamscan >/dev/null 2>&1 && need_clamav=1
   [ -n "${WITH_TRIVY:-}" ]    && ! command -v trivy    >/dev/null 2>&1 && need_trivy=1
   [ -n "${WITH_SURICATA:-}" ] && ! command -v suricata >/dev/null 2>&1 && need_suricata=1
+  # auditctl lives in /usr/sbin, which is not on every user PATH
+  [ -n "${WITH_AUDITD:-}" ]   && ! command -v auditctl >/dev/null 2>&1 && [ ! -x /usr/sbin/auditctl ] && need_auditd=1
 
-  if [ -z "$need_clamav" ] && [ -z "$need_trivy" ] && [ -z "$need_suricata" ]; then
+  if [ -z "$need_clamav" ] && [ -z "$need_trivy" ] && [ -z "$need_suricata" ] && [ -z "$need_auditd" ]; then
     return 0
   fi
   if ! have_sudo; then
-    log "security tools requested but no sudo: skipping clamav/trivy/suricata."
+    log "security tools requested but no sudo: skipping clamav/trivy/suricata/auditd."
     return 0
   fi
 
-  log "installing security tools:${need_clamav:+ clamav}${need_trivy:+ trivy}${need_suricata:+ suricata}"
+  log "installing security tools:${need_clamav:+ clamav}${need_trivy:+ trivy}${need_suricata:+ suricata}${need_auditd:+ auditd}"
   rootfs_ensure_rw                 # unlock only now that we know we must write
   [ -n "$need_clamav" ]   && [ -x "$SDIR/install_clamav.sh" ]   && "$SDIR/install_clamav.sh"   || true
   [ -n "$need_trivy" ]    && [ -x "$SDIR/install_trivy.sh" ]    && "$SDIR/install_trivy.sh"    || true
   [ -n "$need_suricata" ] && [ -x "$SDIR/install_suricata.sh" ] && "$SDIR/install_suricata.sh" || true
+  [ -n "$need_auditd" ]   && [ -x "$SDIR/install_auditd.sh" ]   && "$SDIR/install_auditd.sh"   || true
 }
 
 # NAS share stack (cockpit/samba/nfs) — implemented by the distro helper sourced below.
